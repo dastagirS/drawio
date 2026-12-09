@@ -153,8 +153,8 @@ async function putDiagram(request, env, email, id) {
     return jsonError(`title must be 1-${MAX_TITLE_LENGTH} characters`, 400);
   }
 
-  if (xml.length === 0 || !xml.includes('<mxfile')) {
-    return jsonError('xml must be a draw.io mxfile document', 400);
+  if (xml.length === 0 || !(xml.includes('<mxfile') || xml.includes('<mxGraphModel'))) {
+    return jsonError('xml must be a draw.io document', 400);
   }
 
   const now = Date.now();

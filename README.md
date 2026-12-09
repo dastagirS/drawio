@@ -42,6 +42,19 @@ secrets. Put Cloudflare Access in front of the hostname. Without Access the
 editor and the API are public. `cloudflare/README.md` covers the Access setup and
 the GitHub Actions pipeline, which deploys on a `v*` tag rather than on every push.
 
+### Workspace storage
+
+`File > Save to workspace` writes the current diagram to D1 through
+`PUT /api/diagrams/:id` and reports the stored version. `File > Open from
+workspace` lists the diagrams owned by your Access email and loads the one you
+pick. The UI lives in `js/d1-workspace.js` and is installed by `js/PostConfig.js`
+after the editor exists, so it ships with the deployment and needs no per-user
+plugin setup.
+
+Limits of this first version: it stores the current page, not every page of a
+multi-page file, and a rename opens a new document because the id is fixed when
+the document is created.
+
 ### What this deployment does not do
 
 - Real-time collaboration, which upstream draw.io does not include in this
