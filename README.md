@@ -40,7 +40,7 @@ deploys on any Cloudflare account. Put the hostname and the database id in
 `wrangler.local.jsonc`, which git ignores, and the identity values in Worker
 secrets. Put Cloudflare Access in front of the hostname. Without Access the
 editor and the API are public. `cloudflare/README.md` covers the Access setup and
-the GitHub Actions pipeline.
+the GitHub Actions pipeline, which deploys on a `v*` tag rather than on every push.
 
 ### What this deployment does not do
 

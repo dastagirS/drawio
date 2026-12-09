@@ -2,7 +2,7 @@ name: Deploy
 
 on:
   push:
-    branches: [dev]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,14 @@ jobs:
           fi
           echo "::add-mask::$DEPLOY_HOSTNAME"
           echo "::add-mask::$D1_DATABASE_ID"
+
+      - name: Check the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if [ "v$(cat VERSION)" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match VERSION $(cat VERSION)" >&2
+            exit 1
+          fi
 
       - name: Check worker syntax
         run: node --check cloudflare/worker.js

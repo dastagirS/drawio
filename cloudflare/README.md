@@ -24,7 +24,7 @@ only), or supplied at runtime as secrets. That is why the split is by file.
 | `wrangler.jsonc` | committed, generic: assets, D1 binding without an id, `workers_dev: true` |
 | `wrangler.local.jsonc` | git-ignored: this deployment's hostname and `workers_dev: false` |
 | `cloudflare/make-local-config.mjs` | builds `wrangler.local.jsonc` from `wrangler.jsonc` + `DEPLOY_HOSTNAME` + `D1_DATABASE_ID` |
-| `.github/workflows/deploy.yml` | deploys on push to `dev` |
+| `.github/workflows/deploy.yml` | deploys on a `v*` tag or manual dispatch |
 | `cloudflare/worker.js` | serves `ASSETS`, adds CSP to HTML, `/api/diagrams` over D1 |
 | `cloudflare/migrations/0001_init.sql` | `diagrams` table |
 | `src/main/webapp/js/PreConfig.js` | deployment URL, cloud integrations off, service worker off |
@@ -59,11 +59,19 @@ closed by design.
 
 ## Deploy (GitHub Actions)
 
-`.github/workflows/deploy.yml` runs on every push to `dev` and on manual
-dispatch. It checks `cloudflare/worker.js` syntax, generates
-`wrangler.local.jsonc` from repository secrets, deploys, then applies pending D1
-migrations. The migrations table records what already ran, so the step is
-idempotent.
+`.github/workflows/deploy.yml` runs when a `v*` tag is pushed, and on manual
+dispatch. A normal push to `dev` deploys nothing, so the live site only changes
+when you bring in an upstream release:
+
+```bash
+git fetch --depth 1 upstream dev && git merge --ff-only upstream/dev
+git tag -a v32.9.0 -m "32.9.0" && git push origin v32.9.0
+```
+
+The workflow rejects a tag that does not match the `VERSION` file, then checks
+`cloudflare/worker.js` syntax, generates `wrangler.local.jsonc` from repository
+secrets, deploys, and applies pending D1 migrations. The migrations table records
+what already ran, so that step is idempotent.
 
 | Secret | Value |
 |---|---|
