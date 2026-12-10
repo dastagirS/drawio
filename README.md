@@ -23,6 +23,15 @@ supplies the user identity.
   newer one. D1 allows a row up to 2 MB. The Worker rejects saves above 1.5 MB.
 - The API is `GET /api/diagrams` for the list, `GET /api/diagrams/:id` for one
   document, and `PUT /api/diagrams/:id` to create or update.
+- The only public paths are the MCP ones: `/mcp`, `/oauth/token`,
+  `/oauth/register`, `/oauth/revoke` and four `/.well-known/oauth-*` documents.
+  Every other path, assets included, requires the Access login. Each public path
+  is rate limited per IP: 90 requests a minute in total, and within that, 2
+  registrations, 6 token calls, 30 MCP calls and 10 discovery reads.
+- `POST /mcp` exposes the same workspace to an agent over MCP. Authentication is
+  OAuth with PKCE, and the authorization step goes through Access, so only the
+  identities your Access policy allows can obtain a token. There is no shared
+  secret to rotate. Tools cover list, get, create, update and delete.
 
 ### Deploy your own
 
@@ -41,6 +50,36 @@ deploys on any Cloudflare account. Put the hostname and the database id in
 secrets. Put Cloudflare Access in front of the hostname. Without Access the
 editor and the API are public. `cloudflare/README.md` covers the Access setup and
 the GitHub Actions pipeline, which deploys on a `v*` tag rather than on every push.
+
+### Agent access over MCP
+
+The Worker serves `POST /mcp`, so an agent creates and edits the same diagrams the
+editor shows. It needs no secret, binding or variable of its own. What it does need
+is one more Access application, because an MCP client cannot complete a Google
+login while calling the endpoint:
+
+- Keep `/oauth/authorize` on the human application, so the browser login and your
+  policy are what authorize the agent.
+- Add a second self-hosted application for `/mcp`, `/oauth/token`,
+  `/oauth/register`, `/oauth/revoke` and the four `/.well-known/oauth-*` paths,
+  with a single bypass policy, so the Worker can authenticate those paths itself
+  using its own tokens.
+
+`cloudflare/README.md` has the exact destinations and the policy command. Once the
+application exists, any MCP client with OAuth support connects with just the URL:
+
+```json
+{
+  "mcpServers": {
+    "drawio": { "url": "https://draw.example.com/mcp" }
+  }
+}
+```
+
+The first connection opens the Access login. After that the agent holds an access
+token for an hour and a refresh token for thirty days, both stored as hashes in D1
+and revocable. Registration accepts only loopback redirect URIs, so a token can
+only reach a process running on the same machine as the browser.
 
 ### Workspace storage
 

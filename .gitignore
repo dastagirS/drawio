@@ -56,3 +56,4 @@ src/main/webapp/WEB-INF/lib/threetenbp-*.jar
 node_modules/
 wrangler.local.jsonc
 .dev.vars
+.pi/mcp.json
